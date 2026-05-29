@@ -142,7 +142,7 @@ module NestedText
       elsif @content =~ /^-(?: |$)/
         self.tag = :list_item
         value = @content[2..]
-        @attribs['value'] = (value.nil? || value.empty?) ? nil : value
+        @attribs['value'] = value.nil? || value.empty? ? nil : value
       elsif @content =~ /^>(?: |$)/
         self.tag = :string_item
         @attribs['value'] = @content[2..] || ''
@@ -150,20 +150,18 @@ module NestedText
         self.tag = :inline_dict
       elsif @content[0] == '['
         self.tag = :inline_list
-      elsif @content[0] =~ /[[:space:]]/
+      elsif @content[0] =~ /[[:space:]]/ || @content !~ PATTERN_DICT_ITEM
         # A non-ASCII Unicode space character at the start is invalid indentation.
         # (ASCII spaces are stripped by fast_forward_indentation, so this can only
         #  be a character like U+00A0 NO-BREAK SPACE.)
-        self.tag = :unrecognized
-      elsif @content =~ PATTERN_DICT_ITEM
-        self.tag = :dict_item
-        @attribs['key'] = Regexp.last_match(:key)
-        value = Regexp.last_match(:value)
-        @attribs['value'] = (value.nil? || value.empty?) ? nil : value
-      else
         # Don't raise error here, as this line might not have been consumed yet,
         # thus could hide an error that we detect when parsing the previous line.
         self.tag = :unrecognized
+      else
+        self.tag = :dict_item
+        @attribs['key'] = Regexp.last_match(:key)
+        value = Regexp.last_match(:value)
+        @attribs['value'] = value.nil? || value.empty? ? nil : value
       end
     end
 

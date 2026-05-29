@@ -29,7 +29,7 @@ module NestedTextOfficialTests
   end
 
   class LoadTestCase
-    attr_reader :name, :encoding
+    attr_reader :name, :encoding, :input_bytes
 
     def initialize(name, data)
       @name = name
@@ -64,11 +64,6 @@ module NestedTextOfficialTests
     # valid UTF-8 after BOM stripping (the library handles this case).
     def input_string
       @input_bytes.force_encoding('UTF-8')
-    end
-
-    # Returns raw input bytes (ASCII_8BIT encoding).
-    def input_bytes
-      @input_bytes
     end
   end
 end

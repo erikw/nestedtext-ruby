@@ -63,36 +63,36 @@ module NestedText
   # ParseError with the correct lineno and colno.
   def self.raise_invalid_utf8_error(binary)
     bytes = binary.bytes
+    lineno, line_start, i = scan_for_invalid_utf8(bytes)
+    colno = i - line_start
+    line_end = bytes.index(0x0A, i) || bytes.length
+    line_content = bytes[line_start...line_end].pack('C*')
+                                               .force_encoding('UTF-8')
+                                               .encode('UTF-8', invalid: :replace, undef: :replace)
+    raise Errors::ParseEncodingError.new(line_content, lineno, colno)
+  end
+  private_class_method :raise_invalid_utf8_error
+
+  # Returns [lineno, line_start, i] where i is the position of the first
+  # invalid byte.
+  def self.scan_for_invalid_utf8(bytes)
     lineno = 0
     line_start = 0
     i = 0
-
     while i < bytes.length
       byte = bytes[i]
+      seq_len = utf8_sequence_length(byte)
+      break unless seq_len && valid_utf8_continuation?(bytes, i, seq_len)
 
-      if byte == 0x0A # newline
+      if byte == 0x0A
         lineno += 1
         line_start = i + 1
-        i += 1
-        next
       end
-
-      seq_len = utf8_sequence_length(byte)
-      valid = !seq_len.nil? && valid_utf8_continuation?(bytes, i, seq_len)
-
-      unless valid
-        colno = i - line_start
-        line_end = bytes.index(0x0A, i) || bytes.length
-        line_content = bytes[line_start...line_end].pack('C*')
-                                                   .force_encoding('UTF-8')
-                                                   .encode('UTF-8', invalid: :replace, undef: :replace)
-        raise Errors::ParseEncodingError.new(line_content, lineno, colno)
-      end
-
       i += seq_len
     end
+    [lineno, line_start, i]
   end
-  private_class_method :raise_invalid_utf8_error
+  private_class_method :scan_for_invalid_utf8
 
   # Returns the expected byte-sequence length for a UTF-8 start byte, or nil if invalid.
   def self.utf8_sequence_length(byte)
@@ -101,7 +101,8 @@ module NestedText
     elsif byte < 0xE0 then 2          # 0xC2–0xDF: 2-byte sequence
     elsif byte < 0xF0 then 3          # 0xE0–0xEF: 3-byte sequence
     elsif byte < 0xF8 then 4          # 0xF0–0xF7: 4-byte sequence
-    end                               # 0xF8–0xFF: invalid
+      # 0xF8–0xFF: invalid
+    end
   end
   private_class_method :utf8_sequence_length
 

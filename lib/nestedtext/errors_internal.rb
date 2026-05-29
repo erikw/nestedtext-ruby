@@ -22,7 +22,7 @@ module NestedText
         @lineno = line.lineno
         @colno = colno
         @message_raw = message
-        @line = ' ' * line.indentation + line.content
+        @line = (' ' * line.indentation) + line.content
         super(pretty_message(line))
       end
 
