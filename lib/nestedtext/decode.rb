@@ -6,6 +6,10 @@ require 'nestedtext/errors_internal'
 require 'stringio'
 
 module NestedText
+  # UTF-8 BOM as a binary string for reliable detection regardless of input encoding.
+  UTF8_BOM = "\xEF\xBB\xBF".b.freeze
+  private_constant :UTF8_BOM
+
   # Decode a NestedText string to Ruby objects.
   #
   # @param ntstring [String] The string containing NestedText to be decoded.
@@ -18,6 +22,7 @@ module NestedText
   def self.load(ntstring, top_class: Object, strict: false)
     raise Errors::WrongInputTypeError.new([String], ntstring) unless ntstring.nil? || ntstring.is_a?(String)
 
+    ntstring = prepare_string_input(ntstring) unless ntstring.nil?
     Parser.new(StringIO.new(ntstring), top_class, strict: strict).parse
   end
 
@@ -34,9 +39,78 @@ module NestedText
   def self.load_file(filename, top_class: Object, strict: false)
     raise Errors::WrongInputTypeError.new([String], filename) unless !filename.nil? && filename.is_a?(String)
 
-    # Open explicitly in text mode to detect \r as line ending.
-    File.open(filename, 'rt') do |file|
-      Parser.new(file, top_class, strict: strict).parse
+    # Read in binary mode to handle BOM detection; we manually ensure UTF-8.
+    raw = File.binread(filename)
+    ntstring = prepare_string_input(raw)
+    Parser.new(StringIO.new(ntstring), top_class, strict: strict).parse
+  end
+
+  # Strips a UTF-8 BOM if present, validates UTF-8 encoding, normalizes line
+  # endings (CR-only and CRLF → LF), and returns a clean UTF-8 String ready
+  # for the parser.
+  def self.prepare_string_input(str)
+    binary = str.b
+    binary = binary.delete_prefix(UTF8_BOM)
+    raise_invalid_utf8_error(binary) unless binary.force_encoding('UTF-8').valid_encoding?
+
+    # Normalize CR-only and CRLF line endings to LF so the scanner's
+    # IO#gets (which splits on \n) works correctly for all platforms.
+    binary.force_encoding('UTF-8').gsub(/\r\n?/, "\n")
+  end
+  private_class_method :prepare_string_input
+
+  # Scans binary bytes to find the first invalid UTF-8 sequence, then raises a
+  # ParseError with the correct lineno and colno.
+  def self.raise_invalid_utf8_error(binary)
+    bytes = binary.bytes
+    lineno = 0
+    line_start = 0
+    i = 0
+
+    while i < bytes.length
+      byte = bytes[i]
+
+      if byte == 0x0A # newline
+        lineno += 1
+        line_start = i + 1
+        i += 1
+        next
+      end
+
+      seq_len = utf8_sequence_length(byte)
+      valid = !seq_len.nil? && valid_utf8_continuation?(bytes, i, seq_len)
+
+      unless valid
+        colno = i - line_start
+        line_end = bytes.index(0x0A, i) || bytes.length
+        line_content = bytes[line_start...line_end].pack('C*')
+                                                   .force_encoding('UTF-8')
+                                                   .encode('UTF-8', invalid: :replace, undef: :replace)
+        raise Errors::ParseEncodingError.new(line_content, lineno, colno)
+      end
+
+      i += seq_len
     end
   end
+  private_class_method :raise_invalid_utf8_error
+
+  # Returns the expected byte-sequence length for a UTF-8 start byte, or nil if invalid.
+  def self.utf8_sequence_length(byte)
+    if byte < 0x80 then 1             # 0x00–0x7F: ASCII
+    elsif byte < 0xC2 then nil        # 0x80–0xC1: continuation or overlong (invalid start)
+    elsif byte < 0xE0 then 2          # 0xC2–0xDF: 2-byte sequence
+    elsif byte < 0xF0 then 3          # 0xE0–0xEF: 3-byte sequence
+    elsif byte < 0xF8 then 4          # 0xF0–0xF7: 4-byte sequence
+    end                               # 0xF8–0xFF: invalid
+  end
+  private_class_method :utf8_sequence_length
+
+  # Checks that the continuation bytes following a multi-byte start are valid.
+  def self.valid_utf8_continuation?(bytes, start, seq_len)
+    (1...seq_len).all? do |j|
+      k = start + j
+      k < bytes.length && (bytes[k] & 0xC0) == 0x80
+    end
+  end
+  private_class_method :valid_utf8_continuation?
 end

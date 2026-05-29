@@ -119,7 +119,7 @@ module NestedText
 
     PATTERN_DICT_ITEM = /^
              (?<key>[^\s].*?)   # Key must start with a non-whitespace character, and goes until first
-              \s*:              # first optional space, or :-separator
+              \p{Space}*:       # optional Unicode whitespace then :-separator
               (?:               # Value part is optional
                 \p{Space}       # Must have a space after :-separator
                 (?<value>.*)    # Value is everything to the end of the line
@@ -141,7 +141,8 @@ module NestedText
         @attribs['key'] = @content[2..] || ''
       elsif @content =~ /^-(?: |$)/
         self.tag = :list_item
-        @attribs['value'] = @content[2..]
+        value = @content[2..]
+        @attribs['value'] = (value.nil? || value.empty?) ? nil : value
       elsif @content =~ /^>(?: |$)/
         self.tag = :string_item
         @attribs['value'] = @content[2..] || ''
@@ -149,10 +150,16 @@ module NestedText
         self.tag = :inline_dict
       elsif @content[0] == '['
         self.tag = :inline_list
+      elsif @content[0] =~ /[[:space:]]/
+        # A non-ASCII Unicode space character at the start is invalid indentation.
+        # (ASCII spaces are stripped by fast_forward_indentation, so this can only
+        #  be a character like U+00A0 NO-BREAK SPACE.)
+        self.tag = :unrecognized
       elsif @content =~ PATTERN_DICT_ITEM
         self.tag = :dict_item
         @attribs['key'] = Regexp.last_match(:key)
-        @attribs['value'] = Regexp.last_match(:value)
+        value = Regexp.last_match(:value)
+        @attribs['value'] = (value.nil? || value.empty?) ? nil : value
       else
         # Don't raise error here, as this line might not have been consumed yet,
         # thus could hide an error that we detect when parsing the previous line.

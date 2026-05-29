@@ -14,7 +14,7 @@ module NestedText
     end
 
     class ParseError < InternalError
-      attr_reader :lineno, :colno, :message_raw
+      attr_reader :lineno, :colno, :message_raw, :line
 
       def initialize(line, colno, message)
         # Note, both line and column number are 0-indexed.
@@ -22,6 +22,7 @@ module NestedText
         @lineno = line.lineno
         @colno = colno
         @message_raw = message
+        @line = ' ' * line.indentation + line.content
         super(pretty_message(line))
       end
 
@@ -89,6 +90,30 @@ module NestedText
     class ParseMultilineKeyNoValueError < ParseError
       def initialize(line)
         super(line, line.indentation, 'multiline key requires a value.')
+      end
+    end
+
+    class ParseMultilineKeyRequiresIndentedValueError < ParseError
+      def initialize(line)
+        super(line, line.indentation, 'indented value must follow multi-line key.')
+      end
+    end
+
+    class ParseExtraContentError < ParseError
+      def initialize(line)
+        super(line, line.indentation, 'extra content.')
+      end
+    end
+
+    # A lightweight line substitute used when reporting encoding errors before
+    # the scanner has produced any Line objects.
+    EncodingErrorLine = Struct.new(:lineno, :indentation, :content, :prev)
+    private_constant :EncodingErrorLine
+
+    class ParseEncodingError < ParseError
+      def initialize(line_content, lineno, colno)
+        line = EncodingErrorLine.new(lineno, 0, line_content, nil)
+        super(line, colno, 'invalid start byte')
       end
     end
 
@@ -246,8 +271,9 @@ module NestedText
     end
 
     def self.raise_unrecognized_line(line)
-      # [[:space:]] include all Unicode spaces e.g. non-breakable space which \s does not.
-      raise ParseInvalidIndentationCharError, line if line.content.chr =~ /[[:space:]]/
+      # Use content[0] (Unicode character) rather than .chr (first byte) so that
+      # multi-byte Unicode spaces (e.g. U+00A0 NO-BREAK SPACE) are detected.
+      raise ParseInvalidIndentationCharError, line if line.content[0] =~ /[[:space:]]/
 
       raise ParseLineTagNotDetectedError, line
     end

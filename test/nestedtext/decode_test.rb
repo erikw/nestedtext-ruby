@@ -186,11 +186,13 @@ class DecodeStringTopAnyDictTest < NTTest # rubocop:disable Metrics/ClassLength
   end
 
   def test_dict_single_multiline_key_oneline2
+    # v3.8: multi-line key without a following indented value is an error.
     nts = <<~NT
       : oneline
     NT
-    exp = { 'oneline' => '' }
-    assert_equal exp, NestedText.load(nts)
+    assert_raises(ERRORS::ParseMultilineKeyRequiresIndentedValueError) do
+      NestedText.load(nts)
+    end
   end
 
   def test_dict_legal_spaces
@@ -299,14 +301,15 @@ class DecodeStringTopAnyDictTest < NTTest # rubocop:disable Metrics/ClassLength
     end
   end
 
-  def test_dict_value_invalid_indent_whitespace_value_above
+  def test_dict_value_inline_trailing_space_with_indented_block
+    # v3.8: "key: " (trailing space) is treated as no inline value;
+    # an indented block following is the value (valid).
     nts = <<~NT
       key1:#{' '}
           key2: v2
     NT
-    assert_raises(ERRORS::ParseInvalidIndentationError) do
-      NestedText.load(nts)
-    end
+    exp = { 'key1' => { 'key2' => 'v2' } }
+    assert_equal exp, NestedText.load(nts)
   end
 end
 
@@ -515,7 +518,7 @@ class DecodeStringTopAnyMultilineStringTest < NTTest
       > multiline here
       : but suddently key item here
     NT
-    assert_raises(ERRORS::ParseLineTypeNotExpectedError) do
+    assert_raises(ERRORS::ParseExtraContentError) do
       NestedText.load(nts)
     end
   end

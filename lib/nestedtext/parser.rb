@@ -28,6 +28,8 @@ module NestedText
 
     def parse
       result = parse_any(0)
+      raise Errors::ParseExtraContentError, @line_scanner.peek unless @line_scanner.peek.nil?
+
       case @top_class.object_id
       when Object.object_id
         return_object(result)
@@ -111,8 +113,8 @@ module NestedText
 
     def assert_list_line(line, indentation)
       Errors.raise_unrecognized_line(line) if line.tag == :unrecognized
-      raise Errors::ParseLineTypeExpectedListItemError, line unless line.tag == :list_item
       raise Errors::ParseInvalidIndentationError.new(line, indentation) if line.indentation != indentation
+      raise Errors::ParseLineTypeExpectedListItemError, line unless line.tag == :list_item
     end
 
     def parse_list_item(indentation)
@@ -161,7 +163,7 @@ module NestedText
     end
 
     def parse_key_item_value(indentation, line)
-      return '' if @line_scanner.peek.nil?
+      raise Errors::ParseMultilineKeyRequiresIndentedValueError, line if @line_scanner.peek.nil?
 
       exp_types = %i[dict_item key_item list_item string_item]
       unless exp_types.member?(@line_scanner.peek.tag)
@@ -220,6 +222,10 @@ module NestedText
     def parse_string_item(indentation)
       result = []
       while !@line_scanner.peek.nil? && @line_scanner.peek.indentation >= indentation
+        # Stop (without consuming) when same-indent non-string line is encountered;
+        # the caller handles it (e.g. as "extra content." at top level).
+        break if @line_scanner.peek.indentation == indentation && @line_scanner.peek.tag != :string_item
+
         line = @line_scanner.read_next
         assert_string_line(line, indentation)
 
