@@ -1,4 +1,5 @@
 # NestedText Ruby Library [![Post on X](https://img.shields.io/twitter/url/http/shields.io.svg?style=social)](https://x.com/intent/tweet?text=NestedText,%20the%20human%20friendly%20data%20format,%20has%20a%20now%20a%20ruby%20library%20for%20easy%20encoding%20and%20decoding&url=https://github.com/erikw/nestedtext-ruby&via=erik_westrup&hashtags=nestedtext,ruby,gem)
+
 [![Gem Version](https://badge.fury.io/rb/nestedtext.svg)](https://badge.fury.io/rb/nestedtext)
 [![Gem Downloads](https://img.shields.io/gem/dt/nestedtext?label=gem%20downloads)](https://rubygems.org/gems/nestedtext)
 [![Documentation](https://img.shields.io/badge/docs-API-informational?logo=readthedocs&logoColor=violet)](https://www.rubydoc.info/gems/nestedtext/NestedText)
@@ -31,6 +32,7 @@ This library is inspired by Ruby's stdlib modules `JSON` and `YAML` as well as t
 > To make this library practically useful, you should pair it with a [schema validator](#schema).
 
 # What is NestedText?
+
 Citing from the official [introduction](https://nestedtext.org/en/latest/index.html) page:
 > NestedText is a file format for holding structured data to be entered, edited, or viewed by people. It organizes the data into a nested collection of dictionaries, lists, and strings without the need for quoting or escaping. A unique feature of this file format is that it only supports one scalar type: strings.  While the decision to eschew integer, real, date, etc. types may seem counterintuitive, it leads to simpler data files and applications that are more robust.
 >
@@ -39,7 +41,9 @@ Citing from the official [introduction](https://nestedtext.org/en/latest/index.h
 *"Why do we need another data format?"* is the right question to ask. The answer is that the current popular formats (JSON, YAML, TOML, INI, etc.) all have shortcomings which NestedText [addresses](https://nestedtext.org/en/latest/alternatives.html).
 
 ## Example
+
 Here's a full-fledged example of an address book (from the official docs):
+
 ```nestedtext
 # Contact information for our officers
 
@@ -64,12 +68,15 @@ vice president:
 See the [language introduction](https://nestedtext.org/en/latest/basic_syntax.html) for more details.
 
 # Usage
+
 The **full API documentation** can be found at [rubydocs.info](https://www.rubydoc.info/gems/nestedtext/NestedText). A minimal & fully working example of a project using this library can be found at [erikw/nestedtext-ruby-test](https://github.com/erikw/nestedtext-ruby-test).
 
 ## Decoding (reading NT)
+
 This is how you can decode NestedText from a string or directly from a file (`*.nt`) to Ruby object instances:
 
 ### Any Top Level Type
+
 ```ruby
 require 'nestedtext'
 
@@ -89,6 +96,7 @@ key2: value2
 Thus, you must know what you're parsing, or test what you decoded after.
 
 ### Explicit Top-Level Type
+
 If you already know what you expect to have, you can guarantee that this is what you will get by telling either function what the expected top type is. If not, an error will be raised.
 
 ```ruby
@@ -104,6 +112,7 @@ NestedText::load(ntstr, top_class: String)
 ```
 
 ## Encoding (writing NT)
+
 This is how you can decode Ruby objects to a NestedText string or file:
 
 ```ruby
@@ -117,6 +126,7 @@ NestedText::dump_file(data, "path/to/data.nt")
 ```
 
 ### `#to_nt` Convenience
+
 To make it more convenient, the Ruby Core is extended with a `#to_nt` method on the supported types that will dump a String of the data structure. Here's an IRB session showing how it works:
 
 ```ruby
@@ -142,26 +152,29 @@ k3:
 ```
 
 ## Types
+
 Ruby classes map like this to NestedText types:
+
 Ruby | [NestedText](https://nestedtext.org/en/latest/basic_syntax.html)
 ---|---
 `String`  |`String`
 `Array`   |`List`
 `Hash`    |`Dictionary`
 
-
 ### Strict Mode
+
 The strict mode determines how classes other than the basic types `String`, `Array`, and `Hash` are handled during encoding and decoding. By **default** strict mode is **false**.
 
 With `strict: true`
+
 Ruby | NestedText | Comment
 ---|---|---
 `nil`        |*empty*  | (1.)
 `Symbol`     |`String` | Raises `NestedText::Error`
 Other Class | --      | Raises `NestedText::Error`
 
-
 With `strict: false`
+
 Ruby | NestedText | Comment
 ---|---|---
 `nil`        | *Custom Class Encoding* | (1.)
@@ -169,14 +182,10 @@ Ruby | NestedText | Comment
 Custom Class | *Custom Class Encoding* | If the [Custom Class](#custom-classes-serialization) implements `#encode_nt_with`
 Other Class | String | `#to_s` will be called if there is no `#encode_nt_with`
 
-
 * (1.) How empty strings and nil are handled depends on where it is used. This library follows how the official implementation does it.
 
-
-
-
-
 ## Custom Classes Serialization
+
 This library has support for serialization/deserialization of custom classes as well. This is done by letting the objects tell NestedText what data should be used to represent the object instance with the `#encode_nt_with` method (inspired by `YAML`'s `#encode_with` method). All objects being recursively referenced from a root object being serialized must either implement this method or be one of the core supported NestedText data types from the table above.
 
 A class implementing `#encode_nt_with` is referred to as a `Custom Class` in this document.
@@ -195,7 +204,6 @@ end
 ```
 
 When an Apple instance will be serialized, e.g., by `apple.to_nt`, NestedText will call `Apple.encode_nt_with` if it exists and let the returned data be encoded to represent the instance.
-
 
 To be able to get this instance back when deserializing the NestedText, there must be a class method `Class.nt_create(data)`. When deserializing NestedText and the class `Apple` is detected, and the method `#nt_create` exists on the class, it will be called with the decoded data belonging to it. This method should create and return a new instance of the class. In the simplest case, it's just translating this to a call to `#new`.
 
@@ -229,6 +237,7 @@ data:
 ```
 
 If you want to add some more superpowers to your custom class, you can add the `#to_nt` shortcut by including the `ToNTMixin`:
+
 ```ruby
 class Apple
   include NestedText::ToNTMixin
@@ -238,11 +247,12 @@ end
 Apple.new("granny smith", 12).to_nt
 ```
 
-
 **Important notes**:
+
 * The special key to denote the class name is subject to change in future versions, and you **must not** rely on it.
 * Custom Classes **can not be a key** in a Hash. Trying to do this will raise an Error.
 * When deserializing a custom class, this custom class must be available when calling the `#dump*` method,s e.g.
+
   ```ruby
   require 'nestedtext'
   require_relative 'apple'  # This is needed if Apple is defined in apple.rb and not in this scope already.
@@ -254,18 +264,22 @@ Apple.new("granny smith", 12).to_nt
 > See [encode_custom_classes_test.rb](test/nestedtext/encode_custom_classes_test.rb) for more real working examples.
 
 # Schema
+
 The point of NestedText is not to get into to business of supporting ambiguous types. That's why all values are simple strings. Having only simple strings is not useful in practice, though. This is why NestedText is intended to be paired with a [Schema Validator](https://nestedtext.org/en/latest/schemas.html)!
 
 A schema validator can:
+
 * assert that the parsed values are of the expected types
 * automatically convert them to Ruby class instances like Integer, Float, etc.
 
 The reference implementation in Python [lists](https://nestedtext.org/en/latest/examples.html) provides a few examples of Python validators. Below is an example of how this Ruby implementation of NestedText can be paired with [RSchema](https://github.com/tomdalling/rschema).
 
 ## Example with RSchema
+
 The full and working example can be found at [erikw/nestedtext-ruby-test](https://github.com/erikw/nestedtext-ruby-test/blob/main/parse_validate.rb).
 
 Let's say that you have a program that should connect to a few servers. The list of servers should be stored in a configuration file. With NestedText, a `conf.nt` file could look like:
+
 ```yaml
 -
   name: global-service
@@ -280,7 +294,6 @@ Let's say that you have a program that should connect to a few servers. The list
 ```
 
 After parsing this file with the NestedText library, the values for all keys will be strings. But to make practical use of this, we would of course like the values for the `port` keys to be `Integer`, and `stable` should have a value of either `true` or `false`. RSchema can do this conversion for us!
-
 
 ```ruby
 # Define schema for our list of servers
@@ -315,14 +328,18 @@ port_sum = servers.map { |server| server['port'] }.sum
 ```
 
 # Installation
+
 1. Add this gem to your Ruby project's Gemfile
-   - Simply with `$ bundle add nestedtext` when standing inside your project
-   - Or manually by adding to `Gemfile`
+   * Simply with `$ bundle add nestedtext` when standing inside your project
+   * Or manually by adding to `Gemfile`
+
    ```ruby
      gem 'nestedtext'
    ```
+
    and then running `$ bundle install`.
 1. Require the library and start using it!
+
    ```ruby
      require 'nestedtext'
 
@@ -331,13 +348,14 @@ port_sum = servers.map { |server| server['port'] }.sum
      obj.to_nt
    ```
 
-
-
 # Development
+
 1. Clone the repo
+
    ```shell
    git clone https://github.com/erikw/nestedtext-ruby.git && cd $(basename "$_" .git)
    ```
+
 1. Install a supported Ruby version (see .gemspec) with a Ruby version manager e.g., [rbenv](https://github.com/rbenv/rbenv), [asdf](http://asdf-vm.com/) or [RVM](https://rvm.io/rvm/install)
 1. run `$ scripts/setup` or `$ bundle install` to install dependencies
 1. run `$ scripts/test` or `bundle exec rake test` to run the tests
@@ -346,21 +364,26 @@ port_sum = servers.map { |server| server['port'] }.sum
    * or manually with `$ gem build *.gemscpec && gem install *.gem`
 1. Watch changes on the file system and execute tests with `$ bundle exec guard`.
 
-
 Extra:
+
 * Make sure that only intended constants and methods are exposed publicly from the module `NestedText`. Check with
+
    ```
    irb> require 'nestedtext'
    irb> NestedText.constants
    irb> NestedText.methods(false)
    ```
+
 * To see undocumented methods with [YARD](https://www.rubydoc.info/gems/yard/file/docs/GettingStarted.md): `$ yard stats --list-undoc`
 
 # Releasing
+
 Instructions for releasing on rubygems.org are below. Optionally make a GitHub [release](https://github.com/erikw/nestedtext-ruby/releases) after this for the pushed git tag.
 
 ## (manually) Using bundler/gem_tasks rake tasks
+
 Following instructions from [bundler.io](https://bundler.io/guides/creating_gem.html#releasing-the-gem):
+
 ```shell
 vi -p lib/nestedtext/version.rb CHANGELOG.md
 bundle exec rake build
@@ -369,15 +392,19 @@ bundle exec rake release
 ```
 
 ## (semi-manually) Using gem-release gem extension
+
 Using [gem-release](https://github.com/svenfuchs/gem-release):
+
 ```shell
 vi CHANGELOG.md && git commit -am "Update CHANGELOG.md" && git push
 gem signin
 gem bump --version minor --tag --sign --push --release
 ```
+
 For `--version`, use `major|minor|patch` as needed.
 
 ## (semi-automatic, preferred) Using GitHub Actions CD
+
 Just push a new semver tag and the workflow [cd.yml](.github/workflows/cd.yml) will publish a new release at rubygems.org.
 
 ```shell
@@ -387,6 +414,8 @@ git tag vX.Y.Z && git push --tags
 ```
 
 or **preferred** combined with gem-release:
+TODO: OTP is enabled on rubygems.org and thus cd.yml is not working. Until fixed, use gem-release above.
+
 ```shell
 vi CHANGELOG.md
 git commit -am "Update CHANGELOG.md" && git push
@@ -402,13 +431,15 @@ For `--version`, use `major|minor|patch` as needed.
 gh run watch
 ```
 
-
 # Contributing
+
 Bug reports and pull requests are welcome on GitHub at [erikw/nestedtext-ruby](https://github.com/erikw/nestedtext-ruby).
 
 # License
+
 The gem is available as open source with the [License](./LICENSE.txt).
 
 # Acknowledgments
+
 * Thanks to the data format authors for making it easier to make new implementations by providing an [official test suite](https://github.com/KenKundert/nestedtext_tests).
 * Thanks to [pixteller](https://pixteller.com/) & [mp4.to](https://mp4.to/webp/) for offering the tools needed for creating an animated logo.
