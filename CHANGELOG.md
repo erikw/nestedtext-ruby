@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Support for NestedText specification v3.8 (official test suite updated).
+- UTF-8 BOM is now silently stripped before parsing.
+- CR-only and CRLF line endings are normalised to LF, so files from all platforms are accepted.
+- Parser now raises a dedicated error when a multi-line key has no following indented value.
+- Parser now raises "extra content" when valid content is followed by unexpected additional lines.
+- Unicode whitespace characters (e.g. U+00A0 NO-BREAK SPACE) at the start of a line are correctly rejected as invalid indentation.
+- Unicode whitespace is now trimmed from the end of dict keys before the `:` separator, consistent with the spec.
+
+### Fixed
+- `key: ` (dict item with a single trailing space) is now correctly treated as having no inline value, allowing an indented block value to follow.
+- `- ` (list item with a single trailing space) is now correctly treated as having no inline value.
 
 ## [4.6.0] - 2025-10-31
 ### Changed
