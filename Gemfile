@@ -27,6 +27,7 @@ group :development do
 end
 
 group :test do
+  gem "base64", "~> 0.3.0"
   gem 'minitest-byebug', '~> 0.0.3'
   gem 'minitest-reporters', '~> 1.4', require: false
   gem 'rubocop', '~> 1.71', require: false
