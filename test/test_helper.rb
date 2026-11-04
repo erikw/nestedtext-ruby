@@ -11,7 +11,7 @@ if ENV['DEBUG'] || ENV['D']
   require 'minitest/byebug' if %w[yes true 1].include? val
 end
 
-# Must be before we require 'nextedtex', so that the gems are ignore before loading them.
+# Must be before we require 'nestedtext', so that the gems are ignored before loading them.
 require 'warning'
 Gem.path.each do |path|
   # From gem word_wrap:
