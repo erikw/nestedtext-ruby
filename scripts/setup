@@ -3,8 +3,8 @@ set -euo pipefail
 IFS=$'\n\t'
 set -vx
 
-gem install bundler -v 2.2.18
-bundle install
+gem install bundler -v 2.5.11
+bundle _2.5.11_ install
 
 # Qlty CLI tool. Ref: https://docs.qlty.sh/cli/quickstart
 curl https://qlty.sh | sh
