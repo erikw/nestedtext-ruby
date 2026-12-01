@@ -15,7 +15,7 @@ group :development do
   gem 'gem-release', '~> 2.0', require: false
   gem 'guard', '~> 2.18'
   gem 'guard-bundler', '~> 3.0'
-  gem 'guard-minitest', '~> 2.4'
+  gem 'guard-minitest', '~> 3.0'
   gem 'guard-rubocop', '~> 1.5'
   gem 'guard-yard', '~> 2.2'
   gem 'pry-byebug', '~> 3.9'
