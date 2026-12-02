@@ -15,7 +15,7 @@ group :development do
   gem 'gem-release', '~> 2.0', require: false
   gem 'guard', '~> 2.18'
   gem 'guard-bundler', '~> 3.0'
-  gem 'guard-minitest', '~> 2.4'
+  gem 'guard-minitest', '~> 3.0'
   gem 'guard-rubocop', '~> 1.5'
   gem 'guard-yard', '~> 2.2'
   gem 'pry-byebug', '~> 3.9'
@@ -27,10 +27,10 @@ group :development do
 end
 
 group :test do
-  gem "base64", "~> 0.3.0"
+  gem 'base64', '~> 0.3.0'
   gem 'minitest-byebug', '~> 0.0.3'
   gem 'minitest-reporters', '~> 1.4', require: false
   gem 'rubocop', '~> 1.71', require: false
   gem 'rubocop-rake', '~> 0.7.1', require: false
-  gem 'simplecov', '~> 0.21', require: false
+  gem 'simplecov', '~> 1.3.2', require: false
 end
