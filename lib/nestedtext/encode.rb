@@ -25,7 +25,7 @@ module NestedText
       io.write(result, "\n")
       io.fsync
     end
-    dumper.dump obj
+    result
   end
 
   # Encode a Ruby object to a NestedText file.

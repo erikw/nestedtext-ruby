@@ -1,8 +1,22 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'stringio'
 
 module CustomTestClasses
+  class CountingEncoder
+    attr_reader :calls
+
+    def initialize
+      @calls = 0
+    end
+
+    def encode_nt_with
+      @calls += 1
+      "value #{@calls}"
+    end
+  end
+
   class Inner
     include NestedText::ToNTMixin
     def initialize(val)
@@ -106,6 +120,20 @@ module CustomTestClasses
 end
 
 class EncodeCustomClassTest < NTTest
+  def test_dump_encodes_once_without_io
+    obj = CustomTestClasses::CountingEncoder.new
+    NestedText.dump(obj)
+    assert_equal 1, obj.calls
+  end
+
+  def test_dump_returns_the_text_written_to_io
+    obj = CustomTestClasses::CountingEncoder.new
+    io = StringIO.new
+    dumped = NestedText.dump(obj, io: io)
+    assert_equal "#{dumped}\n", io.string
+    assert_equal 1, obj.calls
+  end
+
   def test_custom_class_nil
     obj = nil
     exp = <<~NT.chomp
